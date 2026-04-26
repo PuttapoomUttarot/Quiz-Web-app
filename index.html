@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QuizForge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+<style>
+  /* ===== DESIGN TOKENS ===== */
+  :root {
+    --bg:        #0d0d0f;
+    --surface:   #18181c;
+    --border:    #2a2a32;
+    --accent:    #e8ff6b;
+    --accent2:   #6bffe8;
+    --danger:    #ff6b6b;
+    --text:      #f0f0f0;
+    --muted:     #6b6b78;
+    --radius:    12px;
+    --transition: 0.18s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ===== RESET ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1.5rem 1rem 4rem;
+  }
+
+  /* ===== LAYOUT ===== */
+  .app { width: 100%; max-width: 680px; }
+
+  /* ===== HEADER ===== */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.2rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2rem;
+  }
+  .logo {
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .logo span { color: var(--accent); }
+  .header-actions { display: flex; gap: .6rem; }
+
+  /* ===== BUTTONS ===== */
+  button {
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    border-radius: var(--radius);
+    transition: transform var(--transition), opacity var(--transition), background var(--transition);
+  }
+  button:active { transform: scale(.97); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    padding: .75rem 1.4rem;
+    font-size: .95rem;
+  }
+  .btn-primary:hover { opacity: .85; }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: .65rem 1.1rem;
+    font-size: .88rem;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    padding: .5rem .8rem;
+    font-size: .85rem;
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    padding: .5rem .9rem;
+    font-size: .82rem;
+  }
+  .btn-danger:hover { background: var(--danger); color: #fff; }
+
+  /* ===== SCREENS (visibility) ===== */
+  .screen { display: none; animation: fadeIn .25s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ===== HOME SCREEN ===== */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: .72rem;
+    letter-spacing: .12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: .8rem;
+  }
+  .quiz-grid { display: grid; gap: .8rem; margin-bottom: 2rem; }
+
+  .quiz-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    transition: border-color var(--transition);
+    cursor: default;
+  }
+  .quiz-card:hover { border-color: var(--accent); }
+  .quiz-card-info h3 { font-size: 1rem; font-weight: 700; margin-bottom: .2rem; }
+  .quiz-card-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: .78rem;
+    color: var(--muted);
+  }
+  .quiz-card-actions { display: flex; gap: .5rem; flex-shrink: 0; }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--muted);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    font-size: .9rem;
+    line-height: 1.7;
+  }
+  .empty-state strong { display: block; font-size: 1.1rem; color: var(--text); margin-bottom: .4rem; }
+
+  /* ===== ADD QUESTION FORM ===== */
+  .form-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.4rem;
+    margin-bottom: 1.5rem;
+  }
+  .form-panel h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 1.2rem; }
+
+  .field { margin-bottom: 1rem; }
+  label { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); margin-bottom: .4rem; }
+  input[type="text"], textarea, select {
+    font-family: inherit;
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: .92rem;
+    padding: .65rem .9rem;
+    outline: none;
+    transition: border-color var(--transition);
+    resize: vertical;
+  }
+  input[type="text"]:focus,
+  textarea:focus,
+  select:focus { border-color: var(--accent); }
+  select option { background: var(--surface); }
+
+  .choices-builder { display: grid; gap: .6rem; }
+  .choice-row {
+    display: flex;
+    gap: .5rem;
+    align-items: center;
+  }
+  .choice-row input { flex: 1; }
+  .choice-radio {
+    appearance: none;
+    width: 18px; height: 18px;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color var(--transition), background var(--transition);
+  }
+  .choice-radio:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .form-actions { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1.2rem; }
+
+  /* ===== QUIZ SCREEN ===== */
+  .quiz-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.8rem;
+  }
+  .quiz-title { font-size: .9rem; font-weight: 600; color: var(--muted); }
+  .quiz-progress {
+    font-family: 'DM Mono', monospace;
+    font-size: .82rem;
+    color: var(--muted);
+  }
+
+  .progress-bar-track {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 2rem;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width .4s cubic-bezier(.4,0,.2,1);
+  }
+
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.6rem;
+    margin-bottom: 1.2rem;
+  }
+  .question-text {
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.5;
+    margin-bottom: 1.4rem;
+  }
+
+  .choices-list { display: grid; gap: .7rem; }
+  .choice-btn {
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: inherit;
+    font-size: .95rem;
+    font-weight: 500;
+    padding: .85rem 1.1rem;
+    text-align: left;
+    transition: border-color var(--transition), background var(--transition), transform var(--transition);
+    cursor: pointer;
+    display: flex;
+    gap: .8rem;
+    align-items: center;
+  }
+  .choice-btn:hover:not(:disabled) { border-color: var(--accent2); }
+  .choice-btn.correct {
+    border-color: var(--accent);
+    background: rgba(232,255,107,.08);
+    color: var(--accent);
+  }
+  .choice-btn.wrong {
+    border-color: var(--danger);
+    background: rgba(255,107,107,.08);
+    color: var(--danger);
+  }
+  .choice-btn:disabled { cursor: default; opacity: .8; }
+  .choice-letter {
+    font-family: 'DM Mono', monospace;
+    font-size: .78rem;
+    color: var(--muted);
+    flex-shrink: 0;
+    min-width: 1.2rem;
+  }
+
+  .feedback-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .5rem .9rem;
+    border-radius: 6px;
+    font-size: .85rem;
+    font-weight: 600;
+    margin-top: 1rem;
+    animation: fadeIn .2s ease;
+  }
+  .feedback-badge.correct { background: rgba(232,255,107,.12); color: var(--accent); }
+  .feedback-badge.wrong   { background: rgba(255,107,107,.12); color: var(--danger); }
+
+  /* ===== RESULTS SCREEN ===== */
+  .results-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2.5rem 2rem;
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  .results-score {
+    font-size: 5rem;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: .2rem;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .results-fraction {
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    font-size: .9rem;
+    margin-bottom: 1.5rem;
+  }
+  .results-label { font-size: 1.1rem; font-weight: 700; margin-bottom: .3rem; }
+  .results-sub { color: var(--muted); font-size: .88rem; }
+  .results-actions { display: flex; gap: .7rem; justify-content: center; flex-wrap: wrap; margin-top: 1.5rem; }
+
+  /* ===== QUICK QUIZ PANEL ===== */
+  .quick-panel {
+    background: var(--surface);
+    border: 2px dashed var(--accent);
+    border-radius: var(--radius);
+    padding: 1.4rem;
+    margin-bottom: 1.8rem;
+    position: relative;
+  }
+  .quick-panel h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: .4rem; }
+  .quick-panel .hint {
+    font-size: .8rem;
+    color: var(--muted);
+    margin-bottom: .9rem;
+    line-height: 1.5;
+  }
+  .quick-panel textarea {
+    font-family: 'DM Mono', monospace;
+    font-size: .8rem;
+    min-height: 120px;
+    background: var(--bg);
+    border-color: var(--border);
+  }
+  .quick-panel textarea:focus { border-color: var(--accent); }
+  .quick-actions { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-top: .8rem; }
+  .quick-error {
+    font-size: .8rem;
+    color: var(--danger);
+    margin-top: .5rem;
+    display: none;
+  }
+
+  /* ===== IMPORT/EXPORT ===== */
+  .io-row {
+    display: flex;
+    gap: .6rem;
+    flex-wrap: wrap;
+    margin-top: .8rem;
+  }
+  #importFileInput { display: none; }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 1rem;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.8rem;
+    max-width: 400px;
+    width: 100%;
+    animation: fadeIn .2s ease;
+  }
+  .modal h3 { margin-bottom: .7rem; }
+  .modal p { color: var(--muted); font-size: .9rem; margin-bottom: 1.4rem; }
+  .modal-actions { display: flex; gap: .6rem; justify-content: flex-end; }
+
+  /* ===== TOAST ===== */
+  #toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--text);
+    color: var(--bg);
+    padding: .7rem 1.2rem;
+    border-radius: 8px;
+    font-size: .88rem;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity .25s, transform .25s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 200;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ===== EDIT SCREEN ===== */
+  .edit-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.8rem;
+    flex-wrap: wrap;
+  }
+  .edit-header h2 {
+    font-size: 1.2rem;
+    font-weight: 800;
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .edit-header .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: .75rem;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: .25rem .6rem;
+    flex-shrink: 0;
+  }
+
+  /* Question list inside edit screen */
+  .q-list { display: grid; gap: .6rem; margin-bottom: 2rem; }
+  .q-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .85rem 1rem;
+    display: flex;
+    gap: .8rem;
+    align-items: flex-start;
+    transition: border-color var(--transition);
+  }
+  .q-item:hover { border-color: var(--border); }
+  .q-num {
+    font-family: 'DM Mono', monospace;
+    font-size: .75rem;
+    color: var(--muted);
+    flex-shrink: 0;
+    padding-top: .15rem;
+    min-width: 1.8rem;
+  }
+  .q-body { flex: 1; min-width: 0; }
+  .q-text {
+    font-size: .92rem;
+    font-weight: 600;
+    line-height: 1.4;
+    margin-bottom: .35rem;
+    word-break: break-word;
+  }
+  .q-choices {
+    font-family: 'DM Mono', monospace;
+    font-size: .72rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .q-choices .correct-choice {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .q-del {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 1rem;
+    padding: .2rem .4rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    border-radius: 6px;
+    transition: color var(--transition), background var(--transition);
+    line-height: 1;
+  }
+  .q-del:hover { color: var(--danger); background: rgba(255,107,107,.1); }
+
+  .edit-add-form {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.4rem;
+  }
+  .edit-add-form h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 1.1rem;
+  }
+
+  /* Tab switcher */
+  .tab-bar {
+    display: flex;
+    gap: 0;
+    margin-bottom: 1.2rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .tab-btn {
+    flex: 1;
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    border-radius: 0;
+    padding: .55rem .8rem;
+    font-size: .82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--transition), color var(--transition);
+  }
+  .tab-btn:not(:last-child) { border-right: 1px solid var(--border); }
+  .tab-btn.active { background: var(--accent); color: #000; }
+  .tab-btn:not(.active):hover { background: var(--bg); color: var(--text); }
+
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* JSON paste area inside edit */
+  .edit-json-area {
+    font-family: 'DM Mono', monospace;
+    font-size: .8rem;
+    min-height: 130px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: .65rem .9rem;
+    width: 100%;
+    outline: none;
+    resize: vertical;
+    transition: border-color var(--transition);
+  }
+  .edit-json-area:focus { border-color: var(--accent); }
+  .edit-json-hint {
+    font-size: .78rem;
+    color: var(--muted);
+    margin-bottom: .7rem;
+    line-height: 1.5;
+  }
+  .edit-json-error {
+    font-size: .8rem;
+    color: var(--danger);
+    margin-top: .5rem;
+    display: none;
+  }
+
+  /* section divider */
+  .section-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.8rem 0;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 480px) {
+    .quiz-card { flex-direction: column; align-items: flex-start; }
+    .results-score { font-size: 3.8rem; }
+    .edit-header { gap: .6rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== HEADER ===== -->
+  <header>
+    <div class="logo">Quiz<span>Forge</span></div>
+    <div class="header-actions">
+      <button class="btn-ghost" id="importBtn">Import</button>
+      <input type="file" id="importFileInput" accept=".json" />
+    </div>
+  </header>
+
+  <!-- ===== HOME SCREEN ===== -->
+  <div id="homeScreen" class="screen active">
+    <p class="section-label">Your Quiz Sets</p>
+    <div class="quiz-grid" id="quizGrid"><!-- populated by JS --></div>
+
+    <!-- Quick Quiz Panel -->
+    <div class="quick-panel">
+      <h2>⚡ Quick Quiz</h2>
+      <p class="hint">วาง JSON ที่มี <code style="color:var(--accent)">"questions"</code> แล้วกด Start — ไม่ต้องบันทึก เริ่มได้เลย!<br/>
+      รองรับทั้ง <code style="color:var(--accent2)">{"questions":[...]}</code> และ array <code style="color:var(--accent2)">[{"questions":[...]},...]</code></p>
+      <textarea id="quickJsonInput" placeholder='{ "questions": [ { "question": "...", "choices": ["A","B","C","D"], "answer": 0 } ] }'></textarea>
+      <div class="quick-actions">
+        <button class="btn-primary" id="quickStartBtn">▶ Start Quick Quiz</button>
+        <button class="btn-ghost" id="quickSaveBtn">💾 Save as Set</button>
+      </div>
+      <div class="quick-error" id="quickError"></div>
+    </div>
+
+    <!-- Add Question Form -->
+    <div class="form-panel">
+      <h2>➕ Add Question</h2>
+
+      <div class="field">
+        <label>Quiz Set</label>
+        <select id="selectQuizSet">
+          <option value="">— select or create new —</option>
+        </select>
+      </div>
+
+      <div class="field" id="newSetNameField" style="display:none">
+        <label>New Quiz Set Title</label>
+        <input type="text" id="newSetTitle" placeholder="e.g. General Knowledge" />
+      </div>
+
+      <div class="field">
+        <label>Question</label>
+        <textarea id="questionText" rows="2" placeholder="Enter your question…"></textarea>
+      </div>
+
+      <div class="field">
+        <label>Choices <span style="color:var(--muted);font-weight:400">(select the correct one)</span></label>
+        <div class="choices-builder" id="choicesBuilder"><!-- 4 rows injected by JS --></div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn-primary" id="saveQuestionBtn">Save Question</button>
+        <button class="btn-ghost" id="addChoiceBtn">+ Choice</button>
+      </div>
+    </div>
+
+    <!-- Export row -->
+    <div style="border-top:1px solid var(--border);padding-top:1rem">
+      <p class="section-label">Export</p>
+      <p style="font-size:.85rem;color:var(--muted);margin-bottom:.7rem">Download all quiz sets as a JSON file.</p>
+      <button class="btn-secondary" id="exportAllBtn">Export All Sets</button>
+    </div>
+  </div>
+
+  <!-- ===== EDIT SCREEN ===== -->
+  <div id="editScreen" class="screen">
+    <div class="edit-header">
+      <button class="btn-ghost" onclick="goHome()" style="flex-shrink:0">← Back</button>
+      <h2 id="editSetTitle">Edit Set</h2>
+      <span class="badge" id="editSetCount">0 questions</span>
+    </div>
+
+    <!-- Question list -->
+    <p class="section-label">Questions</p>
+    <div class="q-list" id="qList"><!-- rendered by JS --></div>
+
+    <hr class="section-divider" />
+
+    <!-- Add question form with tabs -->
+    <div class="edit-add-form">
+      <h3>➕ เพิ่มคำถามใหม่</h3>
+
+      <!-- Tab switcher -->
+      <div class="tab-bar">
+        <button class="tab-btn active" id="tabManualBtn" onclick="switchEditTab('manual')">✏ กรอกทีละข้อ</button>
+        <button class="tab-btn" id="tabJsonBtn" onclick="switchEditTab('json')">{ } วาง JSON</button>
+      </div>
+
+      <!-- TAB: Manual form -->
+      <div class="tab-pane active" id="tabManual">
+        <div class="field">
+          <label>Question</label>
+          <textarea id="editQuestionText" rows="2" placeholder="Enter your question…"></textarea>
+        </div>
+        <div class="field">
+          <label>Choices <span style="color:var(--muted);font-weight:400">(เลือกข้อที่ถูก)</span></label>
+          <div class="choices-builder" id="editChoicesBuilder"></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-primary" id="editSaveQuestionBtn">Save Question</button>
+          <button class="btn-ghost" id="editAddChoiceBtn">+ Choice</button>
+        </div>
+      </div>
+
+      <!-- TAB: Paste JSON -->
+      <div class="tab-pane" id="tabJson">
+        <p class="edit-json-hint">
+          วาง JSON ที่มี <code style="color:var(--accent)">"questions"</code> — รองรับ key ซ้ำ, array หลายชุด<br/>
+          คำถามซ้ำกับที่มีอยู่แล้วจะถูกข้ามอัตโนมัติ
+        </p>
+        <textarea class="edit-json-area" id="editJsonInput" placeholder='{ "questions": [ { "question": "...", "choices": ["A","B","C","D"], "answer": 0 } ] }'></textarea>
+        <div class="form-actions" style="margin-top:.8rem">
+          <button class="btn-primary" id="editImportJsonBtn">⬇ เพิ่มเข้า Set นี้</button>
+        </div>
+        <div class="edit-json-error" id="editJsonError"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== QUIZ SCREEN ===== -->
+  <div id="quizScreen" class="screen">
+    <div class="quiz-header">
+      <span class="quiz-title" id="quizTitleLabel">Quiz</span>
+      <span class="quiz-progress" id="progressLabel">1 / 10</span>
+    </div>
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="question-card">
+      <div class="question-text" id="questionDisplay"></div>
+      <div class="choices-list" id="choicesList"></div>
+      <div id="feedbackArea"></div>
+    </div>
+  </div>
+
+  <!-- ===== RESULTS SCREEN ===== -->
+  <div id="resultsScreen" class="screen">
+    <div class="results-card">
+      <div class="results-score" id="scorePct"></div>
+      <div class="results-fraction" id="scoreFraction"></div>
+      <div class="results-label" id="scoreVerdict"></div>
+      <div class="results-sub" id="scoreNote"></div>
+      <div class="results-actions">
+        <button class="btn-primary" id="retryBtn">Retry Quiz</button>
+        <button class="btn-secondary" id="homeBtn">Home</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /.app -->
+
+<!-- ===== SAVE QUICK QUIZ MODAL ===== -->
+<div class="modal-overlay" id="saveQuickModal">
+  <div class="modal">
+    <h3>Save as Quiz Set</h3>
+    <p>ตั้งชื่อ quiz set สำหรับคำถามที่วางมา</p>
+    <div class="field">
+      <label>Quiz Set Title</label>
+      <input type="text" id="quickSetTitle" placeholder="e.g. My Custom Quiz" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="cancelSaveQuickBtn">Cancel</button>
+      <button class="btn-primary" id="confirmSaveQuickBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DELETE QUESTION MODAL ===== -->
+<div class="modal-overlay" id="deleteQModal">
+  <div class="modal">
+    <h3>ลบคำถามนี้?</h3>
+    <p id="deleteQModalMsg" style="word-break:break-word"></p>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="cancelDeleteQBtn">Cancel</button>
+      <button class="btn-danger" id="confirmDeleteQBtn">ลบ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DELETE CONFIRM MODAL ===== -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <h3>Delete Quiz Set?</h3>
+    <p id="deleteModalMsg">This will permanently remove the quiz set and all its questions.</p>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="cancelDeleteBtn">Cancel</button>
+      <button class="btn-danger" id="confirmDeleteBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   QuizForge – Vanilla JS Single-Page Quiz App
+   All data persisted in localStorage under key "quizforge_sets"
+   ============================================================ */
+
+// ── Constants ──────────────────────────────────────────────
+const STORAGE_KEY = 'quizforge_sets';
+const LETTERS = ['A','B','C','D','E','F','G','H'];
+
+// ── Default seed data (loaded once if localStorage is empty) ─
+const DEFAULT_SETS = [
+  {
+    title: "General Knowledge",
+    questions: [
+      { question: "What is the capital of France?", choices: ["Berlin","Madrid","Paris","Rome"], answer: 2 },
+      { question: "How many sides does a hexagon have?", choices: ["5","6","7","8"], answer: 1 },
+      { question: "What is 7 × 8?", choices: ["54","56","58","64"], answer: 1 },
+      { question: "Which planet is closest to the Sun?", choices: ["Venus","Earth","Mars","Mercury"], answer: 3 },
+      { question: "Who wrote Romeo and Juliet?", choices: ["Dickens","Hemingway","Shakespeare","Twain"], answer: 2 }
+    ]
+  },
+  {
+    title: "Web Development",
+    questions: [
+      { question: "What does CSS stand for?", choices: ["Computer Style Sheets","Cascading Style Sheets","Creative Style Syntax","Coded Styling System"], answer: 1 },
+      { question: "Which HTML tag is used for a hyperlink?", choices: ["<link>","<a>","<href>","<url>"], answer: 1 },
+      { question: "What does DOM stand for?", choices: ["Data Object Module","Document Object Model","Dynamic Object Method","Document Oriented Markup"], answer: 1 },
+      { question: "Which keyword declares a constant in JavaScript?", choices: ["var","let","const","def"], answer: 2 },
+      { question: "What does HTTP stand for?", choices: ["HyperText Transfer Protocol","High Text Transfer Process","HyperTransfer Text Protocol","Hyperlink Text Protocol"], answer: 0 }
+    ]
+  }
+];
+
+// ── State ──────────────────────────────────────────────────
+let quizSets   = [];   // array of { title, questions[] }
+let activeSet  = null; // the set being played
+let shuffled   = [];   // shuffled questions with remapped answers
+let current    = 0;    // current question index
+let score      = 0;    // correct answer count
+let pendingDeleteIndex = null;
+
+// ── Utility: localStorage ─────────────────────────────────
+function loadSets() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    try { quizSets = JSON.parse(raw); } catch { quizSets = []; }
+  } else {
+    // Seed with defaults on first visit
+    quizSets = DEFAULT_SETS;
+    saveSets();
+  }
+}
+
+function saveSets() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(quizSets));
+}
+
+// ── Utility: Fisher-Yates shuffle ─────────────────────────
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ── Utility: Show toast notification ─────────────────────
+function toast(msg, duration = 2000) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), duration);
+}
+
+// ── Utility: Screen navigation ────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ── HOME: Render quiz set cards ────────────────────────────
+function renderHome() {
+  const grid = document.getElementById('quizGrid');
+  if (!quizSets.length) {
+    grid.innerHTML = `<div class="empty-state"><strong>No quiz sets yet</strong>Add questions below to get started.</div>`;
+  } else {
+    grid.innerHTML = quizSets.map((set, i) => `
+      <div class="quiz-card">
+        <div class="quiz-card-info">
+          <h3>${escHtml(set.title)}</h3>
+          <span class="quiz-card-meta">${set.questions.length} question${set.questions.length !== 1 ? 's' : ''}</span>
+        </div>
+        <div class="quiz-card-actions">
+          <button class="btn-primary" onclick="startQuiz(${i})">Start</button>
+          <button class="btn-secondary" onclick="openEditScreen(${i})">✏ Edit</button>
+          <button class="btn-ghost" onclick="exportSet(${i})">Export</button>
+          <button class="btn-danger" onclick="openDeleteModal(${i})">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Populate quiz-set selector in the form
+  const sel = document.getElementById('selectQuizSet');
+  sel.innerHTML = '<option value="">— select or create new —</option>'
+    + quizSets.map((s, i) => `<option value="${i}">${escHtml(s.title)}</option>`).join('')
+    + '<option value="__new__">+ Create new set…</option>';
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── HOME: Add-question form ────────────────────────────────
+function buildChoiceRows(count = 4) {
+  const builder = document.getElementById('choicesBuilder');
+  builder.innerHTML = '';
+  for (let i = 0; i < count; i++) addChoiceRow(i);
+}
+
+function addChoiceRow(index) {
+  const builder = document.getElementById('choicesBuilder');
+  const existing = builder.querySelectorAll('.choice-row').length;
+  const i = index !== undefined ? index : existing;
+  const row = document.createElement('div');
+  row.className = 'choice-row';
+  row.innerHTML = `
+    <input type="radio" class="choice-radio" name="correct_choice" value="${i}" />
+    <input type="text" class="choice-input" placeholder="Choice ${LETTERS[i]}" />
+  `;
+  builder.appendChild(row);
+}
+
+document.getElementById('addChoiceBtn').addEventListener('click', () => {
+  const rows = document.querySelectorAll('.choice-row').length;
+  if (rows >= 8) { toast('Maximum 8 choices'); return; }
+  addChoiceRow();
+});
+
+document.getElementById('selectQuizSet').addEventListener('change', function() {
+  document.getElementById('newSetNameField').style.display =
+    this.value === '__new__' ? 'block' : 'none';
+});
+
+document.getElementById('saveQuestionBtn').addEventListener('click', () => {
+  const sel     = document.getElementById('selectQuizSet');
+  const qText   = document.getElementById('questionText').value.trim();
+  const rows    = document.querySelectorAll('.choice-row');
+  const checked = document.querySelector('.choice-radio:checked');
+
+  // Validation
+  if (!qText) { toast('⚠ Enter a question'); return; }
+  const choices = [...rows].map(r => r.querySelector('.choice-input').value.trim());
+  if (choices.some(c => !c)) { toast('⚠ Fill in all choices'); return; }
+  if (choices.length < 2)    { toast('⚠ Need at least 2 choices'); return; }
+  if (!checked)               { toast('⚠ Select the correct answer'); return; }
+  if (!sel.value)             { toast('⚠ Select or create a quiz set'); return; }
+
+  const answerIndex = parseInt(checked.value);
+  const newQ = { question: qText, choices, answer: answerIndex };
+
+  if (sel.value === '__new__') {
+    const newTitle = document.getElementById('newSetTitle').value.trim();
+    if (!newTitle) { toast('⚠ Enter a title for the new set'); return; }
+    quizSets.push({ title: newTitle, questions: [newQ] });
+    toast(`✓ New set "${newTitle}" created`);
+  } else {
+    quizSets[parseInt(sel.value)].questions.push(newQ);
+    toast('✓ Question saved');
+  }
+
+  saveSets();
+  renderHome();
+
+  // Reset form
+  document.getElementById('questionText').value = '';
+  document.getElementById('newSetTitle').value = '';
+  document.getElementById('newSetNameField').style.display = 'none';
+  sel.value = '';
+  buildChoiceRows(4);
+});
+
+// ── DELETE MODAL ───────────────────────────────────────────
+function openDeleteModal(index) {
+  pendingDeleteIndex = index;
+  document.getElementById('deleteModalMsg').textContent =
+    `Delete "${quizSets[index].title}" and its ${quizSets[index].questions.length} question(s)?`;
+  document.getElementById('deleteModal').classList.add('open');
+}
+
+document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+  document.getElementById('deleteModal').classList.remove('open');
+});
+
+document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+  if (pendingDeleteIndex !== null) {
+    quizSets.splice(pendingDeleteIndex, 1);
+    saveSets();
+    renderHome();
+    toast('Quiz set deleted');
+  }
+  document.getElementById('deleteModal').classList.remove('open');
+  pendingDeleteIndex = null;
+});
+
+// ── QUIZ: Start ────────────────────────────────────────────
+function startQuiz(setIndex) {
+  activeSet = quizSets[setIndex];
+  if (!activeSet.questions.length) { toast('No questions in this set'); return; }
+
+  // Shuffle questions; also shuffle choices within each question
+  shuffled = shuffle(activeSet.questions).map(q => {
+    // Create index pairs [originalIndex, choiceText], shuffle, remap answer
+    const indexed = q.choices.map((c, i) => ({ text: c, orig: i }));
+    const shuffledChoices = shuffle(indexed);
+    const newAnswer = shuffledChoices.findIndex(c => c.orig === q.answer);
+    return {
+      question: q.question,
+      choices:  shuffledChoices.map(c => c.text),
+      answer:   newAnswer
+    };
+  });
+
+  current = 0;
+  score   = 0;
+  document.getElementById('quizTitleLabel').textContent = activeSet.title;
+  showScreen('quizScreen');
+  renderQuestion();
+}
+
+// ── QUIZ: Render current question ─────────────────────────
+function renderQuestion() {
+  const q = shuffled[current];
+  const total = shuffled.length;
+
+  // Progress
+  document.getElementById('progressLabel').textContent = `${current + 1} / ${total}`;
+  document.getElementById('progressFill').style.width = `${(current / total) * 100}%`;
+
+  // Question text
+  document.getElementById('questionDisplay').textContent = q.question;
+
+  // Clear feedback
+  document.getElementById('feedbackArea').innerHTML = '';
+
+  // Choices
+  const list = document.getElementById('choicesList');
+  list.innerHTML = q.choices.map((c, i) => `
+    <button class="choice-btn" data-index="${i}" onclick="selectAnswer(${i})">
+      <span class="choice-letter">${LETTERS[i]}</span>
+      <span>${escHtml(c)}</span>
+    </button>
+  `).join('');
+}
+
+// ── QUIZ: Handle answer selection ─────────────────────────
+function selectAnswer(chosenIndex) {
+  const q       = shuffled[current];
+  const correct = q.answer;
+  const btns    = document.querySelectorAll('.choice-btn');
+
+  // Lock all buttons
+  btns.forEach(b => b.disabled = true);
+
+  // Highlight correct / wrong
+  btns[correct].classList.add('correct');
+  if (chosenIndex !== correct) {
+    btns[chosenIndex].classList.add('wrong');
+  } else {
+    score++;
+  }
+
+  // Feedback badge
+  const isRight = chosenIndex === correct;
+  document.getElementById('feedbackArea').innerHTML = `
+    <div class="feedback-badge ${isRight ? 'correct' : 'wrong'}">
+      ${isRight ? '✓ Correct!' : '✗ Wrong — correct answer: ' + escHtml(q.choices[correct])}
+    </div>
+  `;
+
+  // Auto-advance after delay
+  setTimeout(advanceQuestion, 1200);
+}
+
+function advanceQuestion() {
+  current++;
+  if (current >= shuffled.length) {
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+// ── RESULTS ────────────────────────────────────────────────
+function showResults() {
+  const total = shuffled.length;
+  const pct   = Math.round((score / total) * 100);
+
+  document.getElementById('scorePct').textContent      = pct + '%';
+  document.getElementById('scoreFraction').textContent  = `${score} of ${total} correct`;
+
+  let verdict, note;
+  if (pct === 100)      { verdict = '🏆 Perfect Score!';  note = 'Outstanding!'; }
+  else if (pct >= 80)   { verdict = '🎉 Great Job!';       note = 'Almost perfect.'; }
+  else if (pct >= 60)   { verdict = '👍 Good Effort';      note = 'Keep practising!'; }
+  else if (pct >= 40)   { verdict = '📚 Keep Studying';    note = 'You\'ll do better next time.'; }
+  else                   { verdict = '😅 Keep Going!';     note = 'Review the material and retry.'; }
+
+  document.getElementById('scoreVerdict').textContent = verdict;
+  document.getElementById('scoreNote').textContent    = note;
+  showScreen('resultsScreen');
+}
+
+document.getElementById('retryBtn').addEventListener('click', () => {
+  // Restart the same set
+  startQuiz(quizSets.indexOf(activeSet));
+});
+
+document.getElementById('homeBtn').addEventListener('click', () => {
+  renderHome();
+  showScreen('homeScreen');
+});
+
+// ── EXPORT: single set ────────────────────────────────────
+function exportSet(index) {
+  const set  = quizSets[index];
+  const blob = new Blob([JSON.stringify(set, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = set.title.replace(/\s+/g, '_') + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Exported!');
+}
+
+// ── EXPORT: all sets ──────────────────────────────────────
+document.getElementById('exportAllBtn').addEventListener('click', () => {
+  if (!quizSets.length) { toast('Nothing to export'); return; }
+  const blob = new Blob([JSON.stringify(quizSets, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = 'quizforge_all_sets.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('All sets exported!');
+});
+
+// ── IMPORT: JSON file ─────────────────────────────────────
+document.getElementById('importBtn').addEventListener('click', () => {
+  document.getElementById('importFileInput').click();
+});
+
+document.getElementById('importFileInput').addEventListener('change', function() {
+  const file = this.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      // Accept: single set object OR array of sets
+      const incoming = Array.isArray(data) ? data : [data];
+
+      // Validate basic structure
+      const valid = incoming.every(s => s.title && Array.isArray(s.questions));
+      if (!valid) throw new Error('Invalid format');
+
+      // Merge: skip sets with the same title
+      let added = 0;
+      incoming.forEach(s => {
+        if (!quizSets.find(x => x.title === s.title)) {
+          quizSets.push(s);
+          added++;
+        }
+      });
+      saveSets();
+      renderHome();
+      toast(added ? `✓ Imported ${added} set(s)` : 'Sets already exist (no duplicates added)');
+    } catch {
+      toast('⚠ Invalid JSON file');
+    }
+    this.value = ''; // reset input
+  };
+  reader.readAsText(file);
+});
+
+// ── QUICK QUIZ: Parse pasted JSON ─────────────────────────
+// Handles:
+//   { "questions": [...] }                  — single object
+//   [ { "questions": [...] }, ... ]         — array of objects
+//   { "title":"x", "questions": [...] }     — full set format
+//
+// NOTE: JSON spec doesn't allow duplicate keys, but browsers keep the LAST
+// value when parsing. So we parse once, then also regex-extract every
+// "questions" array in the raw text to handle the multi-block pattern.
+
+function parseQuickJson(raw) {
+  let questions = [];
+
+  // Step 1: extract all [...] blocks that follow a "questions" key
+  // This handles the duplicate-key pattern by scanning the raw string
+  const regex = /"questions"\s*:\s*(\[[\s\S]*?\])/g;
+  let match;
+  while ((match = regex.exec(raw)) !== null) {
+    try {
+      const arr = JSON.parse(match[1]);
+      if (Array.isArray(arr)) questions = questions.concat(arr);
+    } catch { /* skip malformed block */ }
+  }
+
+  // Step 2: also try normal JSON.parse in case it's a clean single object/array
+  if (!questions.length) {
+    const data = JSON.parse(raw); // throws if truly invalid
+    const items = Array.isArray(data) ? data : [data];
+    items.forEach(item => {
+      if (Array.isArray(item.questions)) questions = questions.concat(item.questions);
+    });
+  }
+
+  // Deduplicate by question text
+  const seen = new Set();
+  questions = questions.filter(q => {
+    if (seen.has(q.question)) return false;
+    seen.add(q.question);
+    return true;
+  });
+
+  // Validate each question
+  if (!questions.length) throw new Error('No questions found');
+  questions.forEach((q, i) => {
+    if (!q.question) throw new Error(`Question ${i+1} missing "question" field`);
+    if (!Array.isArray(q.choices) || q.choices.length < 2) throw new Error(`Question ${i+1} needs at least 2 choices`);
+    if (typeof q.answer !== 'number' || q.answer < 0 || q.answer >= q.choices.length)
+      throw new Error(`Question ${i+1} has invalid "answer" index`);
+  });
+
+  return questions;
+}
+
+function showQuickError(msg) {
+  const el = document.getElementById('quickError');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 4000);
+}
+
+// Quick Start — play immediately without saving
+document.getElementById('quickStartBtn').addEventListener('click', () => {
+  const raw = document.getElementById('quickJsonInput').value.trim();
+  if (!raw) { showQuickError('วาง JSON ก่อนนะ'); return; }
+  try {
+    const questions = parseQuickJson(raw);
+    // Build a temporary in-memory set (not saved to localStorage)
+    activeSet = { title: 'Quick Quiz', questions };
+    shuffled = shuffle(activeSet.questions).map(q => {
+      const indexed = q.choices.map((c, i) => ({ text: c, orig: i }));
+      const sc = shuffle(indexed);
+      return { question: q.question, choices: sc.map(c => c.text), answer: sc.findIndex(c => c.orig === q.answer) };
+    });
+    current = 0; score = 0;
+    document.getElementById('quizTitleLabel').textContent = `⚡ Quick Quiz (${questions.length} ข้อ)`;
+    showScreen('quizScreen');
+    renderQuestion();
+  } catch (e) {
+    showQuickError(e.message);
+  }
+});
+
+// Quick Save — open modal to name the set then save
+let pendingQuickQuestions = null;
+document.getElementById('quickSaveBtn').addEventListener('click', () => {
+  const raw = document.getElementById('quickJsonInput').value.trim();
+  if (!raw) { showQuickError('วาง JSON ก่อนนะ'); return; }
+  try {
+    pendingQuickQuestions = parseQuickJson(raw);
+    document.getElementById('quickSetTitle').value = '';
+    document.getElementById('saveQuickModal').classList.add('open');
+  } catch (e) {
+    showQuickError(e.message);
+  }
+});
+
+document.getElementById('cancelSaveQuickBtn').addEventListener('click', () => {
+  document.getElementById('saveQuickModal').classList.remove('open');
+});
+
+document.getElementById('confirmSaveQuickBtn').addEventListener('click', () => {
+  const title = document.getElementById('quickSetTitle').value.trim();
+  if (!title) { toast('⚠ ใส่ชื่อ set ด้วยนะ'); return; }
+  quizSets.push({ title, questions: pendingQuickQuestions });
+  saveSets();
+  renderHome();
+  document.getElementById('saveQuickModal').classList.remove('open');
+  document.getElementById('quickJsonInput').value = '';
+  toast(`✓ บันทึก "${title}" แล้ว (${pendingQuickQuestions.length} ข้อ)`);
+  pendingQuickQuestions = null;
+});
+
+// ── EDIT SCREEN: Tab switcher ─────────────────────────────
+function switchEditTab(tab) {
+  document.getElementById('tabManual').classList.toggle('active', tab === 'manual');
+  document.getElementById('tabJson').classList.toggle('active', tab === 'json');
+  document.getElementById('tabManualBtn').classList.toggle('active', tab === 'manual');
+  document.getElementById('tabJsonBtn').classList.toggle('active', tab === 'json');
+  // clear error when switching
+  document.getElementById('editJsonError').style.display = 'none';
+}
+
+// ── EDIT SCREEN: Import JSON into current set ─────────────
+document.getElementById('editImportJsonBtn').addEventListener('click', () => {
+  const raw = document.getElementById('editJsonInput').value.trim();
+  const errEl = document.getElementById('editJsonError');
+  errEl.style.display = 'none';
+
+  if (!raw) {
+    errEl.textContent = '⚠ วาง JSON ก่อนนะ';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  let incoming = [];
+  try {
+    incoming = parseQuickJson(raw); // reuse existing parser
+  } catch (e) {
+    errEl.textContent = '⚠ ' + e.message;
+    errEl.style.display = 'block';
+    setTimeout(() => errEl.style.display = 'none', 4000);
+    return;
+  }
+
+  // Deduplicate against questions already in this set
+  const existing = new Set(quizSets[editingSetIndex].questions.map(q => q.question));
+  const toAdd = incoming.filter(q => !existing.has(q.question));
+  const skipped = incoming.length - toAdd.length;
+
+  if (!toAdd.length) {
+    errEl.textContent = '⚠ คำถามทั้งหมดซ้ำกับที่มีอยู่แล้ว ไม่มีอะไรเพิ่ม';
+    errEl.style.display = 'block';
+    setTimeout(() => errEl.style.display = 'none', 4000);
+    return;
+  }
+
+  quizSets[editingSetIndex].questions.push(...toAdd);
+  saveSets();
+  document.getElementById('editJsonInput').value = '';
+  renderEditScreen();
+
+  const msg = skipped > 0
+    ? `✓ เพิ่ม ${toAdd.length} ข้อ (ข้าม ${skipped} ข้อที่ซ้ำ)`
+    : `✓ เพิ่ม ${toAdd.length} ข้อเข้า set แล้ว!`;
+  toast(msg, 2500);
+});
+
+// ── EDIT SCREEN ────────────────────────────────────────────
+let editingSetIndex = null; // which set we're currently editing
+
+function openEditScreen(setIndex) {
+  editingSetIndex = setIndex;
+  renderEditScreen();
+  showScreen('editScreen');
+}
+
+function goHome() {
+  editingSetIndex = null;
+  renderHome();
+  showScreen('homeScreen');
+}
+
+function renderEditScreen() {
+  const set = quizSets[editingSetIndex];
+  document.getElementById('editSetTitle').textContent = set.title;
+  document.getElementById('editSetCount').textContent =
+    `${set.questions.length} คำถาม`;
+
+  // Render question list
+  const list = document.getElementById('qList');
+  if (!set.questions.length) {
+    list.innerHTML = `<div class="empty-state" style="padding:1.5rem"><strong>ยังไม่มีคำถาม</strong>เพิ่มคำถามด้านล่างได้เลย</div>`;
+  } else {
+    list.innerHTML = set.questions.map((q, i) => `
+      <div class="q-item">
+        <span class="q-num">${i + 1}.</span>
+        <div class="q-body">
+          <div class="q-text">${escHtml(q.question)}</div>
+          <div class="q-choices">${q.choices.map((c, ci) =>
+            `<span class="${ci === q.answer ? 'correct-choice' : ''}">${LETTERS[ci]}. ${escHtml(c)}</span>`
+          ).join('  ')}</div>
+        </div>
+        <button class="q-del" title="ลบคำถามนี้" onclick="openDeleteQModal(${i})">✕</button>
+      </div>
+    `).join('');
+  }
+
+  // Reset add-question form
+  document.getElementById('editQuestionText').value = '';
+  document.getElementById('editJsonInput').value = '';
+  document.getElementById('editJsonError').style.display = 'none';
+  switchEditTab('manual'); // always start on manual tab
+  buildEditChoiceRows(4);
+}
+
+// ── EDIT: choice rows builder (separate from home form) ───
+function buildEditChoiceRows(count = 4) {
+  const builder = document.getElementById('editChoicesBuilder');
+  builder.innerHTML = '';
+  for (let i = 0; i < count; i++) addEditChoiceRow(i);
+}
+
+function addEditChoiceRow(index) {
+  const builder = document.getElementById('editChoicesBuilder');
+  const existing = builder.querySelectorAll('.edit-choice-row').length;
+  const i = index !== undefined ? index : existing;
+  const row = document.createElement('div');
+  row.className = 'choice-row edit-choice-row';
+  row.innerHTML = `
+    <input type="radio" class="choice-radio edit-choice-radio" name="edit_correct_choice" value="${i}" />
+    <input type="text" class="choice-input edit-choice-input" placeholder="Choice ${LETTERS[i]}" />
+  `;
+  builder.appendChild(row);
+}
+
+document.getElementById('editAddChoiceBtn').addEventListener('click', () => {
+  const rows = document.querySelectorAll('.edit-choice-row').length;
+  if (rows >= 8) { toast('Maximum 8 choices'); return; }
+  addEditChoiceRow();
+});
+
+// ── EDIT: Save new question into current set ──────────────
+document.getElementById('editSaveQuestionBtn').addEventListener('click', () => {
+  const qText   = document.getElementById('editQuestionText').value.trim();
+  const rows    = document.querySelectorAll('.edit-choice-row');
+  const checked = document.querySelector('.edit-choice-radio:checked');
+
+  if (!qText)              { toast('⚠ ใส่คำถามด้วยนะ'); return; }
+  const choices = [...rows].map(r => r.querySelector('.edit-choice-input').value.trim());
+  if (choices.some(c => !c)) { toast('⚠ กรอก choice ให้ครบ'); return; }
+  if (choices.length < 2)    { toast('⚠ ต้องมีอย่างน้อย 2 ตัวเลือก'); return; }
+  if (!checked)               { toast('⚠ เลือกคำตอบที่ถูกด้วยนะ'); return; }
+
+  const answerIndex = parseInt(checked.value);
+  quizSets[editingSetIndex].questions.push({
+    question: qText,
+    choices,
+    answer: answerIndex
+  });
+  saveSets();
+  renderEditScreen(); // refresh list + reset form
+  toast(`✓ เพิ่มคำถามแล้ว! (รวม ${quizSets[editingSetIndex].questions.length} ข้อ)`);
+});
+
+// ── EDIT: Delete single question ──────────────────────────
+let pendingDeleteQIndex = null;
+
+function openDeleteQModal(qIndex) {
+  pendingDeleteQIndex = qIndex;
+  const q = quizSets[editingSetIndex].questions[qIndex];
+  const preview = q.question.length > 60 ? q.question.slice(0, 60) + '…' : q.question;
+  document.getElementById('deleteQModalMsg').textContent = `"${preview}"`;
+  document.getElementById('deleteQModal').classList.add('open');
+}
+
+document.getElementById('cancelDeleteQBtn').addEventListener('click', () => {
+  document.getElementById('deleteQModal').classList.remove('open');
+  pendingDeleteQIndex = null;
+});
+
+document.getElementById('confirmDeleteQBtn').addEventListener('click', () => {
+  if (pendingDeleteQIndex !== null) {
+    quizSets[editingSetIndex].questions.splice(pendingDeleteQIndex, 1);
+    saveSets();
+    renderEditScreen();
+    toast('ลบคำถามแล้ว');
+  }
+  document.getElementById('deleteQModal').classList.remove('open');
+  pendingDeleteQIndex = null;
+});
+
+// ── INIT ──────────────────────────────────────────────────
+loadSets();
+buildChoiceRows(4);
+renderHome();
+</script>
+</body>
+</html>
